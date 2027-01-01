@@ -16,14 +16,14 @@ x-logging: &logging
 
 services:
   postgres:
-    image: postgres:17
+    image: postgres:19
     restart: ${BOOKCLUB_RESTART:-unless-stopped}
     environment:
       POSTGRES_USER: bookclub
       POSTGRES_DB: bookclub
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see env.example)}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
     # No published port, and a network without a route out: only the app reaches it.
     networks: [db]
     healthcheck:

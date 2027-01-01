@@ -838,7 +838,7 @@ const FAKE_DOCKER: &str = r#"() {
     printf 'docker %s\n' "$*" >>"$RIG/calls.log"
     local id=${*: -1}
     case "$*" in
-        "compose config --images app") printf '%s\n' postgres:17 registry.test/bookclub-server:stable ;;
+        "compose config --images app") printf '%s\n' postgres:19 registry.test/bookclub-server:stable ;;
         "compose ps -a -q app") cat "$RIG/state/ps" ;;
         "compose pull --quiet app") [ ! -e "$RIG/state/registry-down" ] ;;
         "compose up "*)

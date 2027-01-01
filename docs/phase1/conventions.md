@@ -1582,7 +1582,7 @@ pub fn round_half_even(x: f64, digits: usize) -> f64;  // via format!("{:.*}") â
 - **One Postgres server per worktree.** `#[sqlx::test]` names each test database after the test's module path only (`_sqlx_test_<hash of the path>`, sqlx-core 0.9 `testing/mod.rs`) and drops and recreates it server-wide. Every worktree inherits the same W1 tests, so two worktrees on one server drop each other's databases mid-test. A separate database name per worktree does **not** help; a separate server does.
 - **How an agent prepares queries:**
   1. Start the worktree's own server on its port from the work plan (`<port>` below; the integrator on `phase-1` uses the compose server on 5432):
-     `docker run -d --name bookclub-pg-<pkg> -p 127.0.0.1:<port>:5432 -e POSTGRES_USER=bookclub -e POSTGRES_PASSWORD=bookclub -e POSTGRES_DB=bookclub postgres:17 -c max_connections=200 -c shared_buffers=64MB`
+     `docker run -d --name bookclub-pg-<pkg> -p 127.0.0.1:<port>:5432 -e POSTGRES_USER=bookclub -e POSTGRES_PASSWORD=bookclub -e POSTGRES_DB=bookclub postgres:19 -c max_connections=200 -c shared_buffers=64MB`
   2. `export DATABASE_URL=postgres://bookclub:bookclub@127.0.0.1:<port>/bookclub` and `cargo sqlx migrate run`.
   3. Write the queries, then `cargo test`.
   4. `cargo sqlx prepare -- --all-targets`, and commit `.sqlx/`.
