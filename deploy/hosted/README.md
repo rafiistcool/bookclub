@@ -7,7 +7,7 @@ Since the private move (#52, 2026-11-05) this stack runs the private instance on
 ## What runs where
 
 - **`app`:** the image `git.tillhome.de/rafiistcool/bookclub-server:<BOOKCLUB_TAG>`, built from the repo's root `Dockerfile`. It holds the server binary and the web app (`/app/static`), runs as uid 1000 on a read-only root file system, and listens on 8080 inside the container. It applies the database migrations at startup.
-- **`postgres`:** `postgres:17` with the data in the Docker volume `bookclub_postgres-data`. It publishes no port, and its network has no route out.
+- **`postgres`:** `postgres:19` with the data in the Docker volume `bookclub_postgres-data`. The volume is mounted at `/var/lib/postgresql`, where the image keeps each major version in its own directory (`19/docker`). A new major does not read the old one's files and starts with an empty database: dump with `pg_dump` first and load the dump into the new version. It publishes no port, and its network has no route out.
 - **On the host:**
 
   | Path | What |
@@ -477,7 +477,7 @@ The VM's SSH key can write to the restic repository, so it can also delete it: w
 `restore-test.sh` restores the newest snapshot into `/var/lib/bookclub-backup/restore-test` and checks it without changing the running stack:
 
 1. restic verifies every restored file against the repository.
-2. A throwaway `postgres:17` without a network runs `pg_restore --exit-on-error` on the dump. When it fails, Postgres's messages quote the rows they fail on (a duplicated address, a failing row with its password hash), so they go to `/var/lib/bookclub-backup/pg_restore.err`, readable by root only, and the log (and with it the ping) gets only pg_restore's own `pg_restore: error:` lines, which name the table, index or constraint, with any quoted value withheld. Read the file on the VM to see why, and delete it once the cause is fixed; a passing run deletes it.
+2. A throwaway `postgres:19` without a network runs `pg_restore --exit-on-error` on the dump. When it fails, Postgres's messages quote the rows they fail on (a duplicated address, a failing row with its password hash), so they go to `/var/lib/bookclub-backup/pg_restore.err`, readable by root only, and the log (and with it the ping) gets only pg_restore's own `pg_restore: error:` lines, which name the table, index or constraint, with any quoted value withheld. Read the file on the VM to see why, and delete it once the cause is fixed; a passing run deletes it.
 3. The row count of every table and the newest migration must equal the backup's `counts.tsv`.
 4. Every stored picture the restored database references (`media.storage_key` and its variants, except taken-down rows) must be in the restored media, and not empty. A missing one that the running database no longer references either was deleted while the backup ran (see "Backups"): the test logs it as `deleted after the backup` and does not fail. A missing one that the running database still references fails the test, and so does every missing one while the running database does not answer.
 
