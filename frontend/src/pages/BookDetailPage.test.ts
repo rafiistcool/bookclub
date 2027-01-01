@@ -1,6 +1,6 @@
-import { flushPromises, mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { createPinia, type Pinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter, createWebHistory } from "vue-router";
 import { bookDetail, bookOut, edition, shelfItem, user } from "../test/fixtures";
 import type { BookDetail, ClubSummary } from "../types";
@@ -83,6 +83,9 @@ function detail(overrides: Partial<BookDetail> = {}): BookDetail {
   });
 }
 
+/** The pinias of the pages this test mounted. */
+const pinias: Pinia[] = [];
+
 async function mountBook(path = "/book/4", clubs: ClubSummary[] = [], isAdmin = false, attach = false) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -91,6 +94,7 @@ async function mountBook(path = "/book/4", clubs: ClubSummary[] = [], isAdmin = 
   await router.push(path);
   await router.isReady();
   const pinia = createPinia();
+  pinias.push(pinia);
   setActivePinia(pinia);
   useSession().user = user({ clubs, is_admin: isAdmin });
   const wrapper = mount(BookDetailPage, {
@@ -125,6 +129,17 @@ async function choose(wrapper: Page, selector: string, file: File) {
   await input.trigger("change");
   await flushPromises();
 }
+
+// Nothing of a test may outlive it. A toast dismisses itself after seconds, and every store action
+// makes its own pinia the active one: when a slow CI run took longer than that, an earlier test's
+// timer switched the pinia under a later test, whose toast or finished moment then went missing.
+enableAutoUnmount(afterEach);
+afterEach(() => {
+  for (const pinia of pinias.splice(0)) {
+    const toast = useToast(pinia);
+    for (const { id } of [...toast.items]) toast.dismiss(id);
+  }
+});
 
 describe("BookDetailPage", () => {
   beforeEach(() => {
